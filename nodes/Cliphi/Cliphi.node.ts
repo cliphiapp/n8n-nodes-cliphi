@@ -1,4 +1,5 @@
 import type { INodeType, INodeTypeDescription } from 'n8n-workflow';
+import { NodeConnectionTypes } from 'n8n-workflow';
 
 /**
  * Cliphi node — declarative (routing) style on purpose.
@@ -31,16 +32,20 @@ export class Cliphi implements INodeType {
 		icon: { light: 'file:cliphi.png', dark: 'file:cliphi.dark.png' },
 		group: ['transform'],
 		version: 1,
+		// Required by @n8n/community-nodes (node-usable-as-tool). True is right
+		// here: an AI agent asking for clips is the whole point of this node.
+		usableAsTool: true,
 		subtitle: '={{$parameter["operation"]}}',
 		description: 'Turn a long video into ready-to-post vertical clips',
 		defaults: {
 			name: 'Cliphi',
 		},
-		// String literals, not NodeConnectionTypes.Main: n8n's own verification
-		// ruleset (node-class-description-inputs-wrong-regular-node) requires
-		// the literal form and rejects the enum.
-		inputs: ['main'],
-		outputs: ['main'],
+		// NodeConnectionTypes, not the 'main' literal. n8n ships TWO rulesets
+		// that disagree here: eslint-plugin-n8n-nodes-base wants the literal,
+		// @n8n/community-nodes wants the enum. The latter is what
+		// scan-community-package runs, and that is what gates verification.
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'cliphiApi',

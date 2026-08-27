@@ -1,5 +1,6 @@
 import type {
 	IAuthenticateGeneric,
+	ICredentialTestRequest,
 	ICredentialType,
 	INodeProperties,
 } from 'n8n-workflow';
@@ -10,6 +11,10 @@ export class CliphiApi implements ICredentialType {
 	displayName = 'Cliphi API';
 
 	documentationUrl = 'https://www.cliphi.com/docs/agents';
+
+	// Required by @n8n/community-nodes (cred-class-field-icon-missing).
+	// Themed pair: the black mark on light chrome, the white one on dark.
+	icon = { light: 'file:cliphi.png', dark: 'file:cliphi.dark.png' } as const;
 
 	properties: INodeProperties[] = [
 		{
@@ -37,21 +42,42 @@ export class CliphiApi implements ICredentialType {
 		},
 	};
 
-	// NO `test` block, deliberately.
-	//
-	// An n8n credential test needs an endpoint that returns 2xx cheaply with a
-	// valid key. The Cliphi API has none today: createJob costs money, getJob
-	// needs a real job id (a bogus one 404s, which n8n scores as a failed test
-	// even when the key is perfect), and /demo is keyless so it would pass with
-	// any key at all, including an empty one. A test that passes for a bad key
-	// is worse than no test.
-	//
-	// Verified against the live API 2026-08-27: no key and an invalid key both
-	// return 401 with the #320 error contract
-	// ({error_code: "invalid_api_key", message: "Invalid or revoked API key.
-	// Create a new one in Cliphi Studio under Settings -> API Keys.",
-	// billed: false}). n8n surfaces that message on the first real run, so a
-	// wrong key still fails loudly and tells the user how to fix it.
-	//
-	// Add a test here the day the API gains a cheap authenticated ping.
+	/**
+	 * Credential test.
+	 *
+	 * The Cliphi API has no cheap authenticated "ping" that returns 2xx
+	 * (createJob costs money, getJob needs a real job id, /demo is keyless so it
+	 * would pass for an empty key). Tracked as issue #344.
+	 *
+	 * So the test asks for a job id that cannot exist and reads the AUTH layer's
+	 * answer instead of the resource's:
+	 *
+	 *   no / bad key  -> 401 invalid_api_key   (auth rejected it)   FAIL
+	 *   good key      -> 404 job_not_found     (auth accepted it)   PASS
+	 *
+	 * `ignoreHttpStatusErrors` stops n8n treating the expected 404 as a failure,
+	 * so only the rule below can fail the test. That means a wrong key fails
+	 * loudly at credential-save time rather than halfway through someone's first
+	 * workflow run, which is what the rule exists for.
+	 *
+	 * Replace this with GET /me the day #344 lands.
+	 */
+	test: ICredentialTestRequest = {
+		request: {
+			baseURL: 'https://www.cliphi.com/api/v1',
+			url: '/jobs/cliphi-credential-test',
+			method: 'GET',
+			ignoreHttpStatusErrors: true,
+		},
+		rules: [
+			{
+				type: 'responseCode',
+				properties: {
+					value: 401,
+					message:
+						'That key was rejected. Check you copied the whole key including the chp_live_ prefix, and that it has not been revoked in Cliphi under Settings, then API Keys.',
+				},
+			},
+		],
+	};
 }

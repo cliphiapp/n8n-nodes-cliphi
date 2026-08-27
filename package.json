@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-cliphi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turn your long videos into ready-to-post vertical clips. Cliphi finds the strongest moments, shows free previews, and renders only the ones you pick.",
   "keywords": [
     "n8n-community-node-package",
@@ -14,7 +14,7 @@
     "captions",
     "podcast"
   ],
-  "license": "MIT-0",
+  "license": "MIT",
   "homepage": "https://www.cliphi.com/agents/n8n",
   "author": {
     "name": "Cliphi",
@@ -37,7 +37,8 @@
     "prepublishOnly": "npm run build && npm run verify",
     "verify": "node scripts/verify-against-openapi.js && node scripts/verify-templates.js",
     "verify:templates": "node scripts/verify-templates.js",
-    "lint:n8n": "eslint --no-eslintrc -c ./.eslintrc.n8n.json --ext .ts,.json package.json credentials nodes"
+    "lint:n8n": "eslint --no-eslintrc -c ./.eslintrc.n8n.json --ext .ts,.json package.json credentials nodes",
+    "scan": "npx --yes @n8n/scan-community-package@beta n8n-nodes-cliphi"
   },
   "files": [
     "dist"

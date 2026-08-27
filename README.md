@@ -111,4 +111,4 @@ npm run verify                 # contract + templates
 
 ## Licence
 
-MIT-0. See LICENSE.
+MIT. See LICENSE.
