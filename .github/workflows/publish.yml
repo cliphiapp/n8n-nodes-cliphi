@@ -71,6 +71,19 @@ jobs:
           console.log('OK: no runtime dependencies');
           "
 
-      # No NODE_AUTH_TOKEN. Authentication is the OIDC identity above.
+      # Auth is OIDC (trusted publishing) once it is configured on the package.
+      # NODE_AUTH_TOKEN is the BOOTSTRAP path only: npm configures trusted
+      # publishing per package, so a package that does not exist yet cannot have
+      # a trusted publisher, and the account's passkey 2FA cannot authorise a CLI
+      # publish (npm asks for a TOTP code a security-key account does not have).
+      #
+      # When the secret is absent the variable is empty and npm falls back to
+      # OIDC, so this same step keeps working after the token is deleted. Delete
+      # the NPM_TOKEN secret as soon as trusted publishing is live.
+      #
+      # Provenance works either way: it comes from the OIDC id-token permission
+      # and a public repo, not from how npm authenticated the publish.
       - name: Publish
         run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
