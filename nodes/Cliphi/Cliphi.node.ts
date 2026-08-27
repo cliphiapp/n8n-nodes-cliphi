@@ -1,7 +1,4 @@
 import type { INodeType, INodeTypeDescription } from 'n8n-workflow';
-// NodeConnectionTypes (plural) is the VALUE export; NodeConnectionType is
-// type-only in n8n-workflow 2.x. Verified against the installed package.
-import { NodeConnectionTypes } from 'n8n-workflow';
 
 /**
  * Cliphi node — declarative (routing) style on purpose.
@@ -39,8 +36,11 @@ export class Cliphi implements INodeType {
 		defaults: {
 			name: 'Cliphi',
 		},
-		inputs: [NodeConnectionTypes.Main],
-		outputs: [NodeConnectionTypes.Main],
+		// String literals, not NodeConnectionTypes.Main: n8n's own verification
+		// ruleset (node-class-description-inputs-wrong-regular-node) requires
+		// the literal form and rejects the enum.
+		inputs: ['main'],
+		outputs: ['main'],
 		credentials: [
 			{
 				name: 'cliphiApi',
@@ -65,7 +65,7 @@ export class Cliphi implements INodeType {
 					{
 						name: 'Submit Video',
 						value: 'submitVideo',
-						description: 'Start a clip job from a video link. Returns a job ID in about two seconds',
+						description: 'Start a clip job from a video link. Returns a job ID in about two seconds.',
 						action: 'Submit a video',
 						routing: {
 							request: {
@@ -77,8 +77,7 @@ export class Cliphi implements INodeType {
 					{
 						name: 'Get Job',
 						value: 'getJob',
-						description:
-							'Check a job and collect its moments. Free preview links arrive here, before anything is rendered',
+						description: 'Check a job and collect its moments. Free preview links arrive here, before anything is rendered.',
 						action: 'Get a job',
 						routing: {
 							request: {
@@ -90,8 +89,7 @@ export class Cliphi implements INodeType {
 					{
 						name: 'Render Moment',
 						value: 'renderMoment',
-						description:
-							'Render one chosen moment into a finished clip. This is the billed step: it spends credits',
+						description: 'Render one chosen moment into a finished clip. This is the billed step: it spends credits.',
 						action: 'Render a moment',
 						routing: {
 							request: {
@@ -111,7 +109,7 @@ export class Cliphi implements INodeType {
 				default: '',
 				required: true,
 				placeholder: 'https://www.youtube.com/watch?v=...',
-				description: 'Link to your long video. YouTube, a Twitch VOD, or a direct file URL',
+				description: 'Link to your long video. YouTube, a Twitch VOD, or a direct file URL.',
 				displayOptions: { show: { operation: ['submitVideo'] } },
 				routing: { send: { type: 'body', property: 'video_url' } },
 			},
@@ -129,9 +127,24 @@ export class Cliphi implements INodeType {
 						type: 'string',
 						default: '',
 						placeholder: 'only the funny parts',
-						description:
-							'Plain-language guidance for what to look for, in your own words. Leave empty to let Cliphi pick the strongest moments',
+						description: 'Plain-language guidance for what to look for, in your own words. Leave empty to let Cliphi pick the strongest moments.',
 						routing: { send: { type: 'body', property: 'instructions' } },
+					},
+					{
+						displayName: 'End Time (Seconds)',
+						name: 'end_time',
+						type: 'number',
+						default: 0,
+						description: 'Only look at the video up to this point',
+						routing: { send: { type: 'body', property: 'end_time' } },
+					},
+					{
+						displayName: 'Force New Job',
+						name: 'force_new',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to start a fresh job even when this video already has one in flight. This processes and bills again.',
+						routing: { send: { type: 'body', property: 'force_new' } },
 					},
 					{
 						displayName: 'Language',
@@ -139,8 +152,7 @@ export class Cliphi implements INodeType {
 						type: 'string',
 						default: '',
 						placeholder: 'en',
-						description:
-							'ISO 639-1 code for transcription. Auto-detected when empty; setting it explicitly gives better results on videos that mix two languages',
+						description: 'ISO 639-1 code for transcription. Auto-detected when empty; setting it explicitly gives better results on videos that mix two languages.',
 						routing: { send: { type: 'body', property: 'language' } },
 					},
 					{
@@ -160,26 +172,8 @@ export class Cliphi implements INodeType {
 						name: 'start_time',
 						type: 'number',
 						default: 0,
-						description:
-							'Only look at the video from this point. Useful when you already know the good part is late in a long stream',
+						description: 'Only look at the video from this point. Useful when you already know the good part is late in a long stream.',
 						routing: { send: { type: 'body', property: 'start_time' } },
-					},
-					{
-						displayName: 'End Time (Seconds)',
-						name: 'end_time',
-						type: 'number',
-						default: 0,
-						description: 'Only look at the video up to this point',
-						routing: { send: { type: 'body', property: 'end_time' } },
-					},
-					{
-						displayName: 'Force New Job',
-						name: 'force_new',
-						type: 'boolean',
-						default: false,
-						description:
-							'Whether to start a fresh job even when this video already has one in flight. This processes and bills again',
-						routing: { send: { type: 'body', property: 'force_new' } },
 					},
 				],
 			},
@@ -199,8 +193,7 @@ export class Cliphi implements INodeType {
 				name: 'wait',
 				type: 'number',
 				default: 0,
-				description:
-					'Hold the request open up to this many seconds waiting for the job to finish. Leave at 0 to return immediately and poll with a Wait node instead',
+				description: 'Hold the request open up to this many seconds waiting for the job to finish. Leave at 0 to return immediately and poll with a Wait node instead.',
 				typeOptions: { minValue: 0, maxValue: 60 },
 				displayOptions: { show: { operation: ['getJob'] } },
 				routing: { send: { type: 'query', property: 'wait' } },
@@ -213,7 +206,7 @@ export class Cliphi implements INodeType {
 				type: 'string',
 				default: '',
 				required: true,
-				description: 'The moment ID from Get Job. Render only moments the person actually chose',
+				description: 'The moment ID from Get Job. Render only moments the person actually chose.',
 				displayOptions: { show: { operation: ['renderMoment'] } },
 			},
 			{
