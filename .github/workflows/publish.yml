@@ -53,10 +53,13 @@ jobs:
       - name: Build
         run: npm run build
 
-      # The node hard-codes paths, the auth header, body properties and enums
-      # from the published OpenAPI spec. This fails the publish if any have
-      # drifted, rather than shipping a package that 422s at runtime.
-      - name: Verify against the published OpenAPI contract
+      # Two checks, both about drift we cannot otherwise see:
+      #   1. the node hard-codes paths, the auth header, body properties and
+      #      enums from the published OpenAPI spec
+      #   2. the templates hard-code operation and parameter names from the node
+      # Failing here beats shipping a package that 422s at runtime, or a
+      # template that imports broken into someone else's n8n.
+      - name: Verify contract and templates
         run: npm run verify
 
       - name: Guard — no runtime dependencies

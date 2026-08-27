@@ -76,6 +76,13 @@ RSS Trigger (your podcast feed)
 - **Render Again** re-renders a moment that already has a clip and bills again.
   Leave it off unless someone asked for a replacement.
 
+## Workflow templates
+
+Three importable workflows are in [`templates/`](templates/): a podcast feed to
+preview links for approval, an on-demand form, and the render-approved-moments
+half. None of them render automatically, and
+[templates/README.md](templates/README.md) explains why.
+
 ## Links
 
 - Cliphi for n8n: https://www.cliphi.com/agents/n8n
@@ -86,15 +93,21 @@ RSS Trigger (your podcast feed)
 ## Development
 
 ```bash
-npm install
-npm run build     # tsc + copy icons
-npm run verify    # cross-check the built node against the published OpenAPI
+npm install --ignore-scripts   # n8n-workflow pulls isolated-vm; we need types only
+npm run build                  # tsc + copy icons
+npm run verify                 # contract + templates
 ```
 
-`npm run verify` compares the node's routes, auth header, body properties and
-enums against https://www.cliphi.com/cliphi-actions.json. The node hard-codes
-that contract, and nothing else stops the two drifting, so it runs in CI and
-before every publish.
+`npm run verify` runs two drift checks, both in CI and before every publish:
+
+- **the node against the published OpenAPI** at
+  https://www.cliphi.com/cliphi-actions.json — routes, auth header, body
+  properties and enums. The node hard-codes that contract and nothing else
+  stops the two drifting.
+- **every template against the built node** — operations and parameters exist
+  and apply, required fields are set, and no connection points at a missing
+  node. A template referencing a renamed parameter would import broken into
+  someone else's n8n.
 
 ## Licence
 

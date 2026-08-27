@@ -1,0 +1,200 @@
+{
+  "name": "Podcast episode to clip previews for approval",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/your-podcast/feed.xml"
+      },
+      "name": "New episode",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "submitVideo",
+        "videoUrl": "={{ $json.link }}",
+        "submitOptions": {
+          "instructions": "the most quotable moments"
+        }
+      },
+      "name": "Cliphi: submit",
+      "type": "n8n-nodes-cliphi.cliphi",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "credentials": {
+        "cliphiApi": {
+          "id": "1",
+          "name": "Cliphi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "name": "Wait 3 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getJob",
+        "jobId": "={{ $('Cliphi: submit').item.json.job_id }}",
+        "wait": 30
+      },
+      "name": "Cliphi: check job",
+      "type": "n8n-nodes-cliphi.cliphi",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "credentials": {
+        "cliphiApi": {
+          "id": "1",
+          "name": "Cliphi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "text": "=*{{ $json.video.title }}* \u2014 {{ $json.moments.length }} moments found\\n\\n{{ $json.moments.map(m => `\u2022 <${m.preview_page_url}|${m.title}> (score ${m.viral_score})`).join('\\n') }}\\n\\nPreviews are free. Reply with the ones you want rendered."
+      },
+      "name": "Post previews for approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        860,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "New episode": {
+      "main": [
+        [
+          {
+            "node": "Cliphi: submit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliphi: submit": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 min": {
+      "main": [
+        [
+          {
+            "node": "Cliphi: check job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliphi: check job": {
+      "main": [
+        [
+          {
+            "node": "Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done?": {
+      "main": [
+        [
+          {
+            "node": "Post previews for approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 3 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Cliphi"
+    },
+    {
+      "name": "video"
+    }
+  ],
+  "notes": "Each new episode is submitted to Cliphi, polled until the moments are ready, then the FREE preview links are posted for a human to pick from. Nothing is rendered automatically: rendering is the billed step. Add a Cliphi 'Render Moment' node after your approval step."
+}

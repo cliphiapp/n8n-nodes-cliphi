@@ -1,0 +1,205 @@
+{
+  "name": "On-demand clips from a form submission",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Get clips from your video",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Video link",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What are you looking for?",
+              "placeholder": "only the funny parts"
+            }
+          ]
+        }
+      },
+      "name": "Someone submits a video",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "submitVideo",
+        "videoUrl": "={{ $json['Video link'] }}",
+        "submitOptions": {
+          "instructions": "={{ $json['What are you looking for?'] }}"
+        }
+      },
+      "name": "Cliphi: submit",
+      "type": "n8n-nodes-cliphi.cliphi",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "credentials": {
+        "cliphiApi": {
+          "id": "1",
+          "name": "Cliphi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "minutes"
+      },
+      "name": "Wait 2 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getJob",
+        "jobId": "={{ $('Cliphi: submit').item.json.job_id }}",
+        "wait": 45
+      },
+      "name": "Cliphi: check job",
+      "type": "n8n-nodes-cliphi.cliphi",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "credentials": {
+        "cliphiApi": {
+          "id": "1",
+          "name": "Cliphi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "=Your clips from {{ $json.video.title }}",
+        "html": "={{ $json.moments.map(m => `<p><a href=\"${m.preview_page_url}\">${m.title}</a> \u2014 score ${m.viral_score}</p>`).join('') }}"
+      },
+      "name": "Email the previews",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        860,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "Someone submits a video": {
+      "main": [
+        [
+          {
+            "node": "Cliphi: submit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliphi: submit": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 min": {
+      "main": [
+        [
+          {
+            "node": "Cliphi: check job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliphi: check job": {
+      "main": [
+        [
+          {
+            "node": "Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done?": {
+      "main": [
+        [
+          {
+            "node": "Email the previews",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 2 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Cliphi"
+    },
+    {
+      "name": "video"
+    }
+  ],
+  "notes": "A public form takes a video link and a plain-language brief, then emails back free preview links. The brief is passed straight through to Cliphi's detection, so 'only the funny parts' works as written."
+}

@@ -1,0 +1,112 @@
+{
+  "name": "Render approved moments and file the clips",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Approved picks",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "name": "One item per moment",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "renderMoment",
+        "jobId": "={{ $json.job_id }}",
+        "momentId": "={{ $json.moment_id }}",
+        "aspectRatio": "9:16"
+      },
+      "name": "Cliphi: render",
+      "type": "n8n-nodes-cliphi.cliphi",
+      "typeVersion": 1,
+      "position": [
+        180,
+        0
+      ],
+      "credentials": {
+        "cliphiApi": {
+          "id": "1",
+          "name": "Cliphi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "inputDataFieldName": "data"
+      },
+      "name": "Save the clip",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        400,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Approved picks": {
+      "main": [
+        [
+          {
+            "node": "One item per moment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per moment": {
+      "main": [
+        [
+          {
+            "node": "Cliphi: render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliphi: render": {
+      "main": [
+        [
+          {
+            "node": "Save the clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Cliphi"
+    },
+    {
+      "name": "video"
+    }
+  ],
+  "notes": "The second half of the flow, deliberately separate. Feed it the moments a human approved (each item needs job_id and moment_id) and it renders them one at a time and files the results. Keep this separate from detection so nothing is billed without an explicit approval step in between."
+}

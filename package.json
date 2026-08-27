@@ -35,7 +35,8 @@
     "dev": "tsc --watch",
     "lint": "tsc --noEmit",
     "prepublishOnly": "npm run build && npm run verify",
-    "verify": "node scripts/verify-against-openapi.js"
+    "verify": "node scripts/verify-against-openapi.js && node scripts/verify-templates.js",
+    "verify:templates": "node scripts/verify-templates.js"
   },
   "files": [
     "dist"
