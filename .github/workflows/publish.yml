@@ -1,0 +1,76 @@
+name: Publish to npm
+
+# Publishes with npm TRUSTED PUBLISHING (OIDC), not a long-lived token.
+#
+# Why not NODE_AUTH_TOKEN: npm is restricting tokens that bypass 2FA —
+# account changes from Aug 2026, direct publishing from Jan 2027 (banner on
+# npmjs.com, and the GitHub changelog entry it links). A stored NPM_TOKEN is
+# therefore a credential with an expiry date on the whole mechanism, and it is
+# the single most valuable secret a supply-chain attacker could take from this
+# repo. Trusted publishing has no token to steal: npm verifies the OIDC claim
+# that this exact repo and workflow produced the artefact.
+#
+# It also gives provenance for free, which n8n verified community nodes have
+# required since May 2026.
+#
+# ONE-TIME SETUP on npmjs.com, under the package's Settings -> Trusted
+# publisher: organisation/user `cliphi`, repository `n8n-nodes-cliphi`,
+# workflow `publish.yml`. npm allows configuring a trusted publisher before
+# the first publish; if the very first run is rejected because the package
+# does not exist yet, publish 0.1.0 once with a granular token, then configure
+# trusted publishing and delete the token.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # required: this is what npm verifies instead of a token
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs a recent npm CLI; the one bundled with the
+      # Node runtime is usually older than the OIDC support.
+      - name: Use a current npm
+        run: npm install -g npm@latest
+
+      # --ignore-scripts: n8n-workflow pulls isolated-vm, which builds native
+      # code we neither need nor use. We depend on its TYPES only.
+      - name: Install
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      # The node hard-codes paths, the auth header, body properties and enums
+      # from the published OpenAPI spec. This fails the publish if any have
+      # drifted, rather than shipping a package that 422s at runtime.
+      - name: Verify against the published OpenAPI contract
+        run: npm run verify
+
+      - name: Guard — no runtime dependencies
+        run: |
+          node -e "
+          const p = require('./package.json');
+          const deps = Object.keys(p.dependencies || {});
+          if (deps.length) {
+            console.error('FAIL: n8n verification requires zero runtime dependencies, found: ' + deps.join(', '));
+            process.exit(1);
+          }
+          console.log('OK: no runtime dependencies');
+          "
+
+      # No NODE_AUTH_TOKEN. Authentication is the OIDC identity above.
+      - name: Publish
+        run: npm publish --provenance --access public

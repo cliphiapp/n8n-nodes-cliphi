@@ -1,0 +1,9 @@
+# Ship only dist/ (enforced by package.json "files"), but be explicit so a
+# stray file can never ride along into a verified package.
+credentials/
+nodes/
+scripts/
+.github/
+tsconfig.json
+*.ts
+!dist/**/*.d.ts
