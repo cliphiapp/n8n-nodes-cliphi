@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-cliphi",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Turn your long videos into ready-to-post vertical clips. Cliphi finds the strongest moments, shows free previews, and renders only the ones you pick.",
   "keywords": [
     "n8n-community-node-package",

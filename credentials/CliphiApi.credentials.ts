@@ -43,41 +43,21 @@ export class CliphiApi implements ICredentialType {
 	};
 
 	/**
-	 * Credential test.
+	 * Credential test: GET /me, the API's cheap authenticated identity call.
 	 *
-	 * The Cliphi API has no cheap authenticated "ping" that returns 2xx
-	 * (createJob costs money, getJob needs a real job id, /demo is keyless so it
-	 * would pass for an empty key). Tracked as issue #344.
+	 *   good key       -> 200 (who the key belongs to)   PASS
+	 *   no / bad key   -> 401 invalid_api_key           FAIL
 	 *
-	 * So the test asks for a job id that cannot exist and reads the AUTH layer's
-	 * answer instead of the resource's:
-	 *
-	 *   no / bad key  -> 401 invalid_api_key   (auth rejected it)   FAIL
-	 *   good key      -> 404 job_not_found     (auth accepted it)   PASS
-	 *
-	 * `ignoreHttpStatusErrors` stops n8n treating the expected 404 as a failure,
-	 * so only the rule below can fail the test. That means a wrong key fails
-	 * loudly at credential-save time rather than halfway through someone's first
-	 * workflow run, which is what the rule exists for.
-	 *
-	 * Replace this with GET /me the day #344 lands.
+	 * Until 0.1.2 this read the auth layer's 401 through `ignoreHttpStatusErrors`
+	 * on a job id that cannot exist. Current n8n (2.x) no longer applies a
+	 * `responseCode` rule to that response, so every key passed. A plain
+	 * request with no ignored errors fails on any non-2xx, which is exactly right.
 	 */
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: 'https://www.cliphi.com/api/v1',
-			url: '/jobs/cliphi-credential-test',
+			url: '/me',
 			method: 'GET',
-			ignoreHttpStatusErrors: true,
 		},
-		rules: [
-			{
-				type: 'responseCode',
-				properties: {
-					value: 401,
-					message:
-						'That key was rejected. Check you copied the whole key including the chp_live_ prefix, and that it has not been revoked in Cliphi under Settings, then API Keys.',
-				},
-			},
-		],
 	};
 }
