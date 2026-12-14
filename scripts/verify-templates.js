@@ -36,6 +36,9 @@ for (const p of desc.properties) {
 	}
 }
 
+// collection parameters (Options sections); templates set their children inside them
+const collectionNames = new Set(desc.properties.filter((p) => p.type === 'collection').map((p) => p.name));
+
 // which params are legal for a given operation, per displayOptions
 function allowedFor(op) {
 	const allowed = new Set(['operation']);
@@ -98,7 +101,8 @@ for (const f of files) {
 
 		const allowed = allowedFor(p.operation);
 		for (const key of Object.keys(p)) {
-			if (key === 'submitOptions') {
+			if (collectionNames.has(key)) {
+				check(allowed.has(key), `${f}: node "${n.name}" sets "${key}", which does not apply to operation "${p.operation}"`);
 				for (const childKey of Object.keys(p[key] || {})) {
 					check(validParams.has(childKey), `${f}: node "${n.name}" sets unknown option "${childKey}"`);
 				}

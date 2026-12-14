@@ -112,12 +112,15 @@ function shapeOf(url) {
 		check(specBodyProps.has(p), `node sends body property "${p}" which no spec operation accepts`);
 	}
 
+	// --- the render shape option must exist (it lives in the Options collection since 0.1.4)
+	check(!!sendable.find((p) => p.name === 'aspectRatio'), 'node has no aspectRatio option');
+
 	// --- enums must match exactly (a stale option silently 422s at runtime)
 	const renderSpec = specShapes.get('POST /jobs/{}/moments/{}/render');
 	if (renderSpec) {
 		const specAr =
 			renderSpec.requestBody.content['application/json'].schema.properties.aspect_ratio.enum || [];
-		const nodeAr = (d.properties.find((p) => p.name === 'aspectRatio') || {}).options || [];
+		const nodeAr = (sendable.find((p) => p.name === 'aspectRatio') || {}).options || [];
 		const nodeVals = nodeAr.map((o) => o.value);
 		check(
 			specAr.length === nodeVals.length && specAr.every((v) => nodeVals.includes(v)),

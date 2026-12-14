@@ -28,7 +28,9 @@
         "operation": "renderMoment",
         "jobId": "={{ $json.job_id }}",
         "momentId": "={{ $json.moment_id }}",
-        "aspectRatio": "9:16"
+        "renderOptions": {
+          "aspectRatio": "9:16"
+        }
       },
       "name": "Cliphi: render",
       "type": "n8n-nodes-cliphi.cliphi",

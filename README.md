@@ -47,8 +47,8 @@ Two ways to handle the wait:
 
 - **Wait node loop** (recommended for long videos): Get Job → IF `status` is
   not `completed` → Wait → back to Get Job.
-- **`Wait for Seconds`** on Get Job: holds the request open server-side for up
-  to 60 seconds. Good for short videos; one call often lands the result.
+- **`Wait for Seconds`** (under Options on Get Job): holds the request open
+  server-side for up to 60 seconds. Good for short videos; one call often lands the result.
 
 A human-in-the-loop step between 2 and 3 is worth adding. Post the preview
 links to Slack, let someone pick, then render only those.
@@ -73,8 +73,9 @@ RSS Trigger (your podcast feed)
   rather than a three-hour stream.
 - **Languages**: set `Language` explicitly for videos that mix two languages;
   it gives noticeably better results than auto-detection.
-- **Render Again** re-renders a moment that already has a clip and bills again.
-  Leave it off unless someone asked for a replacement.
+- **Render Again** (under Options on Render Moment) re-renders a moment that
+  already has a clip and bills again. Leave it off unless someone asked for a
+  replacement. **Aspect Ratio** sits there too; it defaults to 9:16.
 
 ## Workflow templates
 

@@ -64,7 +64,9 @@
       "parameters": {
         "operation": "getJob",
         "jobId": "={{ $('Cliphi: submit').item.json.job_id }}",
-        "wait": 45
+        "getJobOptions": {
+          "wait": 45
+        }
       },
       "name": "Cliphi: check job",
       "type": "n8n-nodes-cliphi.cliphi",
